@@ -9,12 +9,37 @@
 <input id="u" type="text" placeholder="https://token.host:port" size="50">
 <button id="paste" type="button">Paste from clipboard</button>
 <button id="download" type="button">Download clash.yaml</button>
+<p id="status" role="status"></p>
 <script>
+const u = document.getElementById('u');
+const status = document.getElementById('status');
 document.getElementById('paste').onclick = async () => {
-  document.getElementById('u').value = await navigator.clipboard.readText();
+  u.focus();
+  u.select();
+  try {
+    if (document.execCommand('paste') && u.value) {
+      status.textContent = 'Pasted from clipboard.';
+      return;
+    }
+  } catch (e) {
+    // Fall through to navigator.clipboard.readText() below.
+  }
+  try {
+    const text = await navigator.clipboard.readText();
+    if (!text) {
+      status.textContent = 'Paste failed: clipboard is empty.';
+      return;
+    }
+    u.value = text;
+    status.textContent = 'Pasted from clipboard.';
+  } catch (e) {
+    let reason = (e && e.name ? e.name + ': ' : '') + (e && e.message ? e.message : String(e));
+    if (u.value) reason = reason.split(u.value).join('[hidden]');
+    status.textContent = 'Paste failed: ' + reason;
+  }
 };
 document.getElementById('download').onclick = () => {
-  let v = document.getElementById('u').value.trim();
+  let v = u.value.trim();
   if (!v.includes('://')) v = 'https://' + v;
   const url = new URL(v);
   const host = url.hostname;
